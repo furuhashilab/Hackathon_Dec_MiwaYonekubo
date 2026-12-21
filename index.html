@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>横瀬川流域 四季の山いろマップ</title>
+<meta name="description" content="環境省の現存植生図から、横瀬川流域の山の色を春夏秋冬で再現するウェブマップ（YOKOZE Atlas 2026）">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
+</head>
+<body>
+<div id="map"></div>
+
+<header id="title">
+  <h1>🍁 横瀬川流域 四季の山いろマップ</h1>
+  <p>植生図から「いつ・どこが・何色になるか」を推定して、流域の一年を再現します</p>
+</header>
+
+<section id="panel">
+  <div id="season">
+    <span id="season-emoji">🌸</span>
+    <span id="season-month">4月</span>
+    <span id="season-name">春</span>
+  </div>
+  <p id="season-comment"></p>
+  <div class="slider-row">
+    <button id="play" title="一年を再生">▶</button>
+    <input id="month" type="range" min="0" max="12" step="0.02" value="3.5" aria-label="月">
+  </div>
+  <div class="ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>11</span><span>1月</span></div>
+
+  <div class="row small">
+    <label><input type="checkbox" id="focus" checked> 流域を強調</label>
+    <label><input type="checkbox" id="terrain" checked> 3D地形</label>
+  </div>
+
+  <h3>流域の山いろバランス</h3>
+  <div id="bar"></div>
+  <p id="fact" class="small"></p>
+
+  <h3>凡例（いまの色）</h3>
+  <ul id="legend"></ul>
+  <p class="hint">地図をクリックすると、その場所の植生と季節の様子が出ます</p>
+</section>
+
+<footer id="credit">
+  植生：<a href="https://geoportal.env.go.jp/datasets/f54e8a7fe71d46e990751a743b412d9a" target="_blank" rel="noopener">環境省 自然環境保全基礎調査 1/50,000現存植生図（埼玉県、調査1979〜1998年）</a>を加工・季節色は独自推定 ／
+  流域界：国土数値情報（流域界・非集水域）／ 町界：© OpenStreetMap contributors ／
+  背景：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>、地形：AWS Terrain Tiles ／
+  <a href="https://github.com/furuhashilab/YOKOZEatlas2026" target="_blank" rel="noopener">YOKOZE Atlas 2026</a> ／ 本作品 <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

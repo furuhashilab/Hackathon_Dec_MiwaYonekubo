@@ -1,0 +1,14 @@
+{
+ "evergreen_conifer": 2605.4,
+ "deciduous_broadleaf": 2048.1,
+ "urban": 442.5,
+ "grassland": 287.1,
+ "field": 249.4,
+ "paddy": 143.7,
+ "orchard": 85.5,
+ "limestone": 44.6,
+ "deciduous_conifer": 40.3,
+ "green_residential": 37.6,
+ "water": 9.4,
+ "bamboo": 0.2
+}
