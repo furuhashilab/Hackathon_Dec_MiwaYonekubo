@@ -2,14 +2,14 @@
 html, body { margin: 0; height: 100%; font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; color: #2b2b2b; }
 #map { position: absolute; inset: 0; }
 
-#title {
+#title { z-index: 2;
   position: absolute; top: 12px; left: 56px; right: 340px; pointer-events: none;
   text-shadow: 0 1px 3px #fff, 0 0 8px #fff;
 }
 #title h1 { margin: 0; font-size: 22px; }
 #title p { margin: 4px 0 0; font-size: 13px; }
 
-#panel {
+#panel { z-index: 2;
   position: absolute; top: 12px; right: 12px; width: 316px; max-height: calc(100% - 60px); overflow: auto;
   background: rgba(255,255,255,.93); border-radius: 14px; padding: 14px 16px;
   box-shadow: 0 4px 18px rgba(0,0,0,.18); font-size: 14px;
@@ -37,7 +37,7 @@ h3 { font-size: 13px; margin: 14px 0 6px; border-bottom: 1px solid #ddd; padding
 #legend .pct { margin-left: auto; color: #777; }
 .hint { font-size: 11px; color: #777; }
 
-#credit {
+#credit { z-index: 2;
   position: absolute; left: 0; right: 0; bottom: 0; font-size: 10.5px; padding: 3px 8px;
   background: rgba(255,255,255,.85);
 }
@@ -52,3 +52,27 @@ h3 { font-size: 13px; margin: 14px 0 6px; border-bottom: 1px solid #ddd; padding
   #title p { display: none; }
   #panel { top: auto; bottom: 34px; left: 8px; right: 8px; width: auto; max-height: 45%; }
 }
+
+#season-day { font-size: 14px; color: #444; }
+button.link { background: none; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; cursor: pointer; padding: 1px 8px; }
+.hidden { display: none !important; }
+#pollen-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+#pollen-alert {
+  position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 10px; align-items: center; min-width: 280px;
+  background: rgba(255, 246, 196, .95); border: 2px solid #e0b400; border-radius: 12px; padding: 8px 14px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.2); font-size: 13px;
+}
+#pollen-face { font-size: 38px; line-height: 1; }
+#pollen-title { font-weight: 700; font-size: 15px; }
+#pollen-meter { width: 200px; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin: 3px 0; }
+#pollen-meter-bar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffe066, #ff9f1c, #e63946); }
+#sneeze {
+  position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  font-size: 56px; font-weight: 900; color: #e63946; text-shadow: 0 0 8px #fff, 0 0 16px #fff;
+  animation: pop .9s ease-out forwards;
+}
+@keyframes pop { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0; } 25% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%,-60%) scale(1); opacity: 0; } }
+@keyframes shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-8px,3px); } 40% { transform: translate(7px,-4px); } 60% { transform: translate(-5px,2px); } 80% { transform: translate(4px,-1px); } }
+#map.shake { animation: shake .45s; }
+@media (max-width: 700px) { #pollen-alert { top: 44px; min-width: 0; width: calc(100% - 16px); } #pollen-meter { width: 150px; } }

@@ -12,6 +12,16 @@
 </head>
 <body>
 <div id="map"></div>
+<canvas id="pollen-canvas" aria-hidden="true"></canvas>
+<div id="pollen-alert" class="hidden" role="status">
+  <div id="pollen-face">🤧</div>
+  <div>
+    <div id="pollen-title">花粉警報</div>
+    <div id="pollen-meter"><i id="pollen-meter-bar"></i></div>
+    <div id="pollen-text"></div>
+  </div>
+</div>
+<div id="sneeze" class="hidden">ハックション！</div>
 
 <header id="title">
   <h1>🍁 横瀬川流域 四季の山いろマップ</h1>
@@ -22,6 +32,7 @@
   <div id="season">
     <span id="season-emoji">🌸</span>
     <span id="season-month">4月</span>
+    <span id="season-day"></span>
     <span id="season-name">春</span>
   </div>
   <p id="season-comment"></p>
@@ -31,6 +42,10 @@
   </div>
   <div class="ticks"><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>11</span><span>1月</span></div>
 
+  <div class="row small">
+    <label><input type="checkbox" id="pollen" checked> 🤧 花粉警報モード</label>
+    <button id="jump-pollen" class="link" title="花粉シーズンへジャンプ">3月へ</button>
+  </div>
   <div class="row small">
     <label><input type="checkbox" id="focus" checked> 流域を強調</label>
     <label><input type="checkbox" id="terrain" checked> 3D地形</label>
@@ -42,6 +57,7 @@
 
   <h3>凡例（いまの色）</h3>
   <ul id="legend"></ul>
+  <p class="hint">🤧 花粉警報は、スギ（2月中旬〜4月中旬、3月がピーク）・ヒノキ（3月下旬〜5月上旬、4月がピーク）の関東でのおおよその飛散時期をもとにした<b>ネタの目安</b>で、実際の花粉予報ではありません（参考：<a href="https://www.env.go.jp/chemi/anzen/kafun/manual/2_chpt2.pdf" target="_blank" rel="noopener">環境省 花粉症環境保健マニュアル</a>）。</p>
   <p class="hint">地図をクリックすると、その場所の植生と季節の様子が出ます</p>
 </section>
 

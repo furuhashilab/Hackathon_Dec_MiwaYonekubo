@@ -58,6 +58,39 @@ function colorAt(type, m) {          // m: 0〜12 (0 = 1月中旬)
   return rgb2hex(a.map((v, k) => v + (b[k] - v) * t));
 }
 
+// ---- 日付 ----
+const DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
+function dateOf(m) {                 // スライダー値 -> {month, day, doy}
+  const mi = Math.floor(m) % 12, d = Math.min(DAYS[mi], 1 + Math.floor((m - Math.floor(m)) * DAYS[mi]));
+  return { month: mi + 1, day: d, doy: DAYS.slice(0, mi).reduce((a, b) => a + b, 0) + d };
+}
+const junOf = d => d <= 10 ? "上旬" : d <= 20 ? "中旬" : "下旬";
+
+// ---- 花粉警報（ネタの目安） ----
+// 関東のおおよその飛散時期：スギ 2月中旬〜4月中旬（3月がピーク）、ヒノキ 3月下旬〜5月上旬（4月がピーク）
+// 台形カーブ [開始, ピーク開始, ピーク終了, 終了]（通日）× 強さ
+const POLLEN = [
+  { name: "スギ",   curve: [45, 60, 82, 106], max: 100 },
+  { name: "ヒノキ", curve: [80, 95, 112, 126], max: 70 },
+];
+function trap(x, [a, b, c, d]) {
+  if (x <= a || x >= d) return 0;
+  if (x < b) return (x - a) / (b - a);
+  if (x <= c) return 1;
+  return (d - x) / (d - c);
+}
+function pollenParts(m) { const { doy } = dateOf(m); return POLLEN.map(p => p.max * trap(doy, p.curve)); }
+function pollenIndex(m) { return Math.min(100, pollenParts(m).reduce((a, b) => a + b, 0)); }
+const POLLEN_LEVELS = [
+  { min: 0,  face: "😊", title: "花粉なし", text: "すっきり。深呼吸どうぞ。" },
+  { min: 0.01, face: "🙂", title: "レベル1：ムズムズ", text: "鼻がちょっとムズムズ…気のせい？" },
+  { min: 20, face: "🤧", title: "レベル2：くしゃみ", text: "くしゃみが出はじめました。マスク推奨。" },
+  { min: 45, face: "😭", title: "レベル3：大くしゃみ＆涙目", text: "目がかゆい！ティッシュが手放せません。" },
+  { min: 75, face: "🆘", title: "レベル4：花粉の嵐", text: "流域の43%がスギ・ヒノキ。山が黄色く煙っています。" },
+];
+const pollenOn = () => document.getElementById("pollen").checked;
+function pollenLevel(v) { let l = POLLEN_LEVELS[0]; for (const x of POLLEN_LEVELS) if (v >= x.min) l = x; return l; }
+
 // ---- map ----
 const protocol = new pmtiles.Protocol();
 maplibregl.addProtocol("pmtiles", protocol.tile);
@@ -115,7 +148,12 @@ function fillExpr(m) {
   const e = ["match", ["get", "pheno"]];
   for (const k of ORDER) e.push(k, colorAt(k, m));
   e.push("#999");
-  return e;
+  const p = pollenOn() ? pollenIndex(m) / 100 : 0;
+  if (p <= 0) return e;
+  // 花粉が多いほどスギ・ヒノキ植林が黄色く（花粉まみれ）なる
+  const base = hex2rgb(colorAt("evergreen_conifer", m)), y = hex2rgb("#e8c547");
+  const sugi = rgb2hex(base.map((v, i) => v + (y[i] - v) * 0.75 * p));
+  return ["case", ["==", ["get", "com_04"], "スギ・ヒノキ・サワラ植林"], sugi, e];
 }
 function opacityExpr() {
   return $("focus").checked ? ["case", ["==", ["get", "in_ws"], true], 0.95, 0.45] : 0.9;
@@ -125,8 +163,11 @@ function render() {
   if (map.getLayer("veg-fill")) map.setPaintProperty("veg-fill", "fill-color", fillExpr(month));
   const mi = Math.floor(month) % 12;
   const [emoji, name, text] = MONTH_TEXT[mi];
+  const dt = dateOf(month);
   $("season-emoji").textContent = emoji;
   $("season-month").textContent = `${mi + 1}月`;
+  $("season-day").textContent = `${dt.day}日ごろ（${junOf(dt.day)}）`;
+  updatePollen();
   $("season-name").textContent = name;
   $("season-comment").textContent = text;
 
@@ -146,6 +187,56 @@ fetch("data/processed/watershed_pheno_ha.json").then(r => r.json()).then(s => {
   $("fact").innerHTML = `流域 約${Math.round(total)}ha のうち、秋に色づく森は <b>${(100 * autumn / total).toFixed(0)}%</b>、一年中緑の常緑樹林は <b>${(100 * ever / total).toFixed(0)}%</b>（多くはスギ・ヒノキ植林）。`;
   render();
 });
+
+// ---- 花粉 UI ----
+let pollenNow = 0;
+function updatePollen() {
+  pollenNow = pollenOn() ? pollenIndex(month) : 0;
+  const show = pollenOn() && pollenNow > 0;
+  $("pollen-alert").classList.toggle("hidden", !show);
+  if (!show) return;
+  const lv = pollenLevel(pollenNow), [sugi, hinoki] = pollenParts(month);
+  $("pollen-face").textContent = lv.face;
+  $("pollen-title").textContent = `花粉警報 ${lv.title}`;
+  $("pollen-meter-bar").style.width = pollenNow + "%";
+  const who = sugi >= hinoki ? (hinoki > 5 ? "スギ＋ヒノキ" : "スギ") : (sugi > 5 ? "ヒノキ＋スギ" : "ヒノキ");
+  $("pollen-text").textContent = `${lv.text}（主に${who}）`;
+}
+
+// 花粉の粒（canvas）
+const cv = $("pollen-canvas"), ctx = cv.getContext("2d");
+let grains = [];
+function resizeCanvas() { cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio; }
+addEventListener("resize", resizeCanvas); resizeCanvas();
+function pollenFrame() {
+  const target = Math.round(pollenNow * 4);            // 最大400粒
+  while (grains.length < target) grains.push({ x: Math.random() * cv.width, y: Math.random() * cv.height,
+    r: (1.5 + Math.random() * 3) * devicePixelRatio, vx: (0.4 + Math.random()) * devicePixelRatio, vy: (Math.random() - 0.3) * devicePixelRatio, ph: Math.random() * 6 });
+  if (grains.length > target) grains.length = target;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (const g of grains) {
+    g.ph += 0.05; g.x += g.vx; g.y += g.vy + Math.sin(g.ph) * 0.6;
+    if (g.x > cv.width) g.x = 0; if (g.y > cv.height) g.y = 0; if (g.y < 0) g.y = cv.height;
+    ctx.fillStyle = "rgba(240, 200, 40, 0.75)";
+    ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, 7); ctx.fill();
+  }
+  requestAnimationFrame(pollenFrame);
+}
+requestAnimationFrame(pollenFrame);
+
+// くしゃみ（レベル2以上でときどき画面がゆれる）
+setInterval(() => {
+  if (pollenNow < 20 || Math.random() > (pollenNow / 100) * 0.8) return;
+  const big = pollenNow >= 45;
+  $("sneeze").textContent = big ? "ハ…ハ…ハックショーン！！" : "ハックション！";
+  $("sneeze").style.fontSize = big ? "64px" : "44px";
+  $("sneeze").classList.remove("hidden"); $("sneeze").style.animation = "none"; void $("sneeze").offsetWidth; $("sneeze").style.animation = "";
+  if (big) { $("map").classList.remove("shake"); void $("map").offsetWidth; $("map").classList.add("shake"); }
+  setTimeout(() => $("sneeze").classList.add("hidden"), 900);
+}, 2500);
+
+$("pollen").addEventListener("change", render);
+$("jump-pollen").addEventListener("click", () => { month = 2.15; $("month").value = month; render(); });
 
 map.on("load", () => {
   map.setTerrain({ source: "dem", exaggeration: 1.3 });
@@ -183,6 +274,7 @@ map.on("click", "veg-fill", e => {
      季節の色タイプ：<span style="display:inline-block;width:12px;height:12px;background:${colorAt(p.pheno, month)};border:1px solid #999"></span> ${ph.label}<br>
      ${mi + 1}月のようす：${MONTH_TEXT[mi][2]}<br>
      植生自然度：${p.sz_01 <= 10 ? p.sz_01 + " / 10" : "-"}（${String(p.sz_02).split("：")[0]}）<br>
+     ${p.com_04 === "スギ・ヒノキ・サワラ植林" && pollenOn() && pollenNow > 0 ? `🤧 いま花粉を飛ばし中（${pollenLevel(pollenNow).title}）<br>` : ""}
      ${p.in_ws ? "💧 横瀬川流域の中" : "流域の外"}`).addTo(map);
 });
 map.on("mouseenter", "veg-fill", () => map.getCanvas().style.cursor = "pointer");
