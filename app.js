@@ -72,7 +72,11 @@ const junOf = d => d <= 10 ? "上旬" : d <= 20 ? "中旬" : "下旬";
 const POLLEN = [
   { name: "スギ",   curve: [45, 60, 82, 106], max: 100 },
   { name: "ヒノキ", curve: [80, 95, 112, 126], max: 70 },
+  // 秋：ブタクサ・ヨモギ・カナムグラなどの雑草花粉（8〜10月、9月がピーク）。飛ぶ距離が短いので控えめ
+  { name: "ブタクサ・ヨモギなど", curve: [213, 244, 268, 304], max: 60 },
 ];
+// 秋の雑草花粉の出どころとみなす群落（流域の約11%）
+const WEED_COMMS = ["畑地雑草群落", "路傍雑草群落", "伐跡群落", "造成地"];
 function trap(x, [a, b, c, d]) {
   if (x <= a || x >= d) return 0;
   if (x < b) return (x - a) / (b - a);
@@ -88,6 +92,12 @@ const POLLEN_LEVELS = [
   { min: 45, face: "😭", title: "レベル3：大くしゃみ＆涙目", text: "目がかゆい！ティッシュが手放せません。" },
   { min: 75, face: "🆘", title: "レベル4：花粉の嵐", text: "流域の43%がスギ・ヒノキ。山が黄色く煙っています。" },
 ];
+const AUTUMN_TEXT = [
+  "", "道ばたや畑のすみがムズムズ…秋の雑草花粉です。",
+  "くしゃみが出はじめました。草むらに近づくときは注意。",
+  "雑草ゾーンに近づくと涙目に。花粉は遠くまで飛ばないので、草むらから離れるのが一番。",
+];
+const PHENO_OF = { "畑地雑草群落": "field", "路傍雑草群落": "grassland", "伐跡群落": "grassland", "造成地": "urban" };
 const pollenOn = () => document.getElementById("pollen").checked;
 function pollenLevel(v) { let l = POLLEN_LEVELS[0]; for (const x of POLLEN_LEVELS) if (v >= x.min) l = x; return l; }
 
@@ -148,12 +158,18 @@ function fillExpr(m) {
   const e = ["match", ["get", "pheno"]];
   for (const k of ORDER) e.push(k, colorAt(k, m));
   e.push("#999");
-  const p = pollenOn() ? pollenIndex(m) / 100 : 0;
-  if (p <= 0) return e;
-  // 花粉が多いほどスギ・ヒノキ植林が黄色く（花粉まみれ）なる
-  const base = hex2rgb(colorAt("evergreen_conifer", m)), y = hex2rgb("#e8c547");
-  const sugi = rgb2hex(base.map((v, i) => v + (y[i] - v) * 0.75 * p));
-  return ["case", ["==", ["get", "com_04"], "スギ・ヒノキ・サワラ植林"], sugi, e];
+  if (!pollenOn()) return e;
+  const [sg, hn, wd] = pollenParts(m);
+  const spring = Math.min(1, (sg + hn) / 100), autumn = wd / 60;
+  if (spring <= 0 && autumn <= 0) return e;
+  const blend = (from, to, t) => { const a = hex2rgb(from), b = hex2rgb(to); return rgb2hex(a.map((v, i) => v + (b[i] - v) * t)); };
+  const out = ["case"];
+  // 春：花粉が多いほどスギ・ヒノキ植林が黄色く（花粉まみれ）なる
+  if (spring > 0) out.push(["==", ["get", "com_04"], "スギ・ヒノキ・サワラ植林"], blend(colorAt("evergreen_conifer", m), "#e8c547", 0.75 * spring));
+  // 秋：雑草ゾーンが黄緑〜からし色に光る
+  if (autumn > 0) for (const c of WEED_COMMS) out.push(["==", ["get", "com_04"], c], blend(colorAt(PHENO_OF[c], m), "#f2d230", 0.85 * autumn));
+  out.push(e);
+  return out;
 }
 function opacityExpr() {
   return $("focus").checked ? ["case", ["==", ["get", "in_ws"], true], 0.95, 0.45] : 0.9;
@@ -195,7 +211,15 @@ function updatePollen() {
   const show = pollenOn() && pollenNow > 0;
   $("pollen-alert").classList.toggle("hidden", !show);
   if (!show) return;
-  const lv = pollenLevel(pollenNow), [sugi, hinoki] = pollenParts(month);
+  const lv = pollenLevel(pollenNow), [sugi, hinoki, weed] = pollenParts(month);
+  if (weed > sugi + hinoki) {
+    const li = POLLEN_LEVELS.indexOf(lv);
+    $("pollen-face").textContent = lv.face;
+    $("pollen-title").textContent = `秋の花粉警報 ${lv.title}`;
+    $("pollen-meter-bar").style.width = pollenNow + "%";
+    $("pollen-text").textContent = `${AUTUMN_TEXT[Math.min(li, 3)]}（主にブタクサ・ヨモギ／黄色く光るのが雑草ゾーン）`;
+    return;
+  }
   $("pollen-face").textContent = lv.face;
   $("pollen-title").textContent = `花粉警報 ${lv.title}`;
   $("pollen-meter-bar").style.width = pollenNow + "%";
@@ -237,6 +261,7 @@ setInterval(() => {
 
 $("pollen").addEventListener("change", render);
 $("jump-pollen").addEventListener("click", () => { month = 2.15; $("month").value = month; render(); });
+$("jump-autumn").addEventListener("click", () => { month = 8.4; $("month").value = month; render(); });
 
 map.on("load", () => {
   map.setTerrain({ source: "dem", exaggeration: 1.3 });
@@ -274,7 +299,7 @@ map.on("click", "veg-fill", e => {
      季節の色タイプ：<span style="display:inline-block;width:12px;height:12px;background:${colorAt(p.pheno, month)};border:1px solid #999"></span> ${ph.label}<br>
      ${mi + 1}月のようす：${MONTH_TEXT[mi][2]}<br>
      植生自然度：${p.sz_01 <= 10 ? p.sz_01 + " / 10" : "-"}（${String(p.sz_02).split("：")[0]}）<br>
-     ${p.com_04 === "スギ・ヒノキ・サワラ植林" && pollenOn() && pollenNow > 0 ? `🤧 いま花粉を飛ばし中（${pollenLevel(pollenNow).title}）<br>` : ""}
+     ${pollenOn() && ((p.com_04 === "スギ・ヒノキ・サワラ植林" && pollenParts(month)[0] + pollenParts(month)[1] > 0) || (WEED_COMMS.includes(p.com_04) && pollenParts(month)[2] > 0)) ? `🤧 いま花粉を飛ばし中（${pollenLevel(pollenNow).title}）<br>` : ""}
      ${p.in_ws ? "💧 横瀬川流域の中" : "流域の外"}`).addTo(map);
 });
 map.on("mouseenter", "veg-fill", () => map.getCanvas().style.cursor = "pointer");
