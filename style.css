@@ -81,3 +81,5 @@ button.link { background: none; border: 1px solid #ccc; border-radius: 6px; font
 .hl b { font-size: 13px !important; }
 .hl ul { margin: 3px 0; padding-left: 1.1em; }
 .hl small { color: #888; }
+.hl-item { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.hl-item svg { width: 44px; height: 44px; flex: none; }
