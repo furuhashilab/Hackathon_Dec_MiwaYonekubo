@@ -301,7 +301,8 @@ map.on("click", "veg-fill", e => {
      ${mi + 1}月のようす：${MONTH_TEXT[mi][2]}<br>
      植生自然度：${p.sz_01 <= 10 ? p.sz_01 + " / 10" : "-"}（${String(p.sz_02).split("：")[0]}）<br>
      ${pollenOn() && ((p.com_04 === "スギ・ヒノキ・サワラ植林" && pollenParts(month)[0] + pollenParts(month)[1] > 0) || (WEED_COMMS.includes(p.com_04) && pollenParts(month)[2] > 0)) ? `🤧 いま花粉を飛ばし中（${pollenLevel(pollenNow).title}）<br>` : ""}
-     ${p.in_ws ? "💧 横瀬川流域の中" : "流域の外"}`).addTo(map);
+     ${p.in_ws ? "💧 横瀬川流域の中" : "流域の外"}
+     ${(() => { const h = highlightsFor(p.com_04, mi + 1); return h.length ? `<div class="hl"><b>🌼 ${mi + 1}月の見どころ</b><ul>${h.map(x => `<li>${x}</li>`).join("")}</ul><small>※一般的な目安です</small></div>` : ""; })()}`).addTo(map);
 });
 map.on("mouseenter", "veg-fill", () => map.getCanvas().style.cursor = "pointer");
 map.on("mouseleave", "veg-fill", () => map.getCanvas().style.cursor = "");
