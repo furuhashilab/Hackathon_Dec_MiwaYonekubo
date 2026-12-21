@@ -1,2 +1,2 @@
-# Hackathon_Dec_MiwaYonekubo
+# Hackathon_Dec_MiwaYonekubo 季節の色マップ
 12月のソロハッカソン
