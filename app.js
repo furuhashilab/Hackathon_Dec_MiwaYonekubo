@@ -276,11 +276,12 @@ $("terrain").addEventListener("change", e => {
   else { map.setTerrain(null); map.easeTo({ pitch: 0 }); }
 });
 
-// 一年を再生（約12秒で一周）
+// 一年を再生（スピードはセレクトで「1年あたり何秒」かを選ぶ。初期値30秒）
 let playing = false, last = 0;
 function tick(t) {
   if (!playing) return;
-  if (last) { month = (month + (t - last) / 1000) % 12; $("month").value = month; render(); }
+  const secPerYear = parseFloat($("speed").value);
+  if (last) { month = (month + 12 * (t - last) / 1000 / secPerYear) % 12; $("month").value = month; render(); }
   last = t; requestAnimationFrame(tick);
 }
 $("play").addEventListener("click", () => {
